@@ -18,9 +18,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 atelier/dessiner.py activite
-      - name: Enregistrer si l’image a changé
+      - name: Enregistrer si une image a changé
         run: |
-          git add widgets/activite.svg
+          git add widgets
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

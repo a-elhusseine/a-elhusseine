@@ -1,7 +1,7 @@
-"""Dessine les widgets du profil dans widgets/.
+"""Dessine les widgets du profil dans widgets/clair et widgets/sombre.
 
     python atelier/dessiner.py            tout, sauf les contributions
-    python atelier/dessiner.py activite   les contributions (variable GITHUB_TOKEN)
+    python atelier/dessiner.py activite   les contributions, la série et les années (variable GITHUB_TOKEN)
 
 Aucune bibliothèque à installer. Textes et liens : voir TECHNOS et PROJETS.
 """
@@ -12,21 +12,36 @@ import os
 import pathlib
 import sys
 import urllib.request
+from types import SimpleNamespace
 
 ICI = pathlib.Path(__file__).parent
 SORTIE = ICI.parent / "widgets"
 COMPTE = "a-elhusseine"
 
-CARTE, LATTE, CAFE, ENCRE, GRIS = "#fbf9f4", "#e3d5c1", "#9c8265", "#4a3b32", "#6a5748"
-SAUGE, MOUSSE, PRUNE, LIGNE = "#c8d9c5", "#7d9b76", "#714b67", "#d9c9b2"
-NIVEAUX = ["#ece5d8", "#c8d9c5", "#a3bd9c", "#7d9b76", "#58724f"]
+# Fonds, traits et textes de GitHub ; accents sauge et prune du portfolio.
+THEMES = {
+    "clair": SimpleNamespace(
+        fond="#ffffff", trait="#d1d9e0", texte="#1f2328", gris="#59636e", prune="#714b67", pastille="#dfeadc",
+        anneau="#7d9b76", niveaux=["#eff2f5", "#c8d9c5", "#a3bd9c", "#7d9b76", "#58724f"],
+    ),
+    "sombre": SimpleNamespace(
+        fond="#0d1117", trait="#3d444d", texte="#f0f6fc", gris="#9198a1", prune="#cfa3c4", pastille="#1f2d22",
+        anneau="#7d9b76", niveaux=["#151b23", "#34493a", "#557259", "#7d9b76", "#b9d3b2"],
+    ),
+}
+T = THEMES["clair"]
 MOIS = "janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.".split()
 
-TECHNOS = [
-    ("odoo", "Odoo"), ("python", "Python"), ("postgresql", "PostgreSQL"), ("javascript", "JavaScript"),
-    ("flutter", "Flutter"), ("react", "React"), ("typescript", "TypeScript"), ("laravel", "Laravel"),
-    ("docker", "Docker"), ("kubernetes", "Kubernetes"), ("azure", "Azure"), ("sharepoint", "SharePoint"),
-]
+TECHNOS = {
+    "odoo": ("Odoo, de la 8 à la 20", [
+        ("odoo", "Odoo"), ("python", "Python"), ("postgresql", "PostgreSQL"),
+        ("javascript", "JavaScript"), ("azure", "Azure"), ("sharepoint", "SharePoint"),
+    ]),
+    "web": ("Mobile, web et serveurs", [
+        ("flutter", "Flutter"), ("react", "React"), ("typescript", "TypeScript"),
+        ("laravel", "Laravel"), ("docker", "Docker"), ("kubernetes", "Kubernetes"),
+    ]),
+}
 PROJETS = [
     ("serbi", "route", "SERBI", "Force de vente mobile reliée à Odoo"),
     ("tfa", "calendar", "Task Force Automation", "Interventions, du planning à la signature"),
@@ -59,28 +74,27 @@ def en_base64(nom):
 def couronne(trait=10):
     """Couronne dans un repère de 200 sur 146, posée sur un fond clair."""
     return (
-        f'<g fill="{CARTE}" stroke-linecap="round" stroke-linejoin="round">'
-        f'<g stroke="{CARTE}" stroke-width="{trait * 2}"><path d="{COURONNE}"/>{PERLES}</g>'
-        f'<g stroke="{PRUNE}" stroke-width="{trait}"><path d="{COURONNE}"/>{PERLES}</g></g>'
+        f'<g fill="{T.fond}" stroke-linecap="round" stroke-linejoin="round">'
+        f'<g stroke="{T.fond}" stroke-width="{trait * 2}"><path d="{COURONNE}"/>{PERLES}</g>'
+        f'<g stroke="{T.prune}" stroke-width="{trait}"><path d="{COURONNE}"/>{PERLES}</g></g>'
     )
 
 
 def ecrire(nom, largeur, hauteur, titre, corps, style="", fond=True):
     cadre = (
-        f'<rect x=".75" y=".75" width="{largeur - 1.5}" height="{hauteur - 1.5}" rx="14" '
-        f'fill="{CARTE}" stroke="{LIGNE}" stroke-width="1.5"/>' if fond else ""
+        f'<rect x=".5" y=".5" width="{largeur - 1}" height="{hauteur - 1}" rx="6" '
+        f'fill="none" stroke="{T.trait}"/>' if fond else ""
     )
     svg = (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {largeur} {hauteur}" '
         f'width="{largeur}" height="{hauteur}" role="img" aria-label="{titre}"><title>{titre}</title><style>'
-        "@font-face{font-family:P;font-weight:400 800;src:url(data:font/woff2;base64,"
-        f'{en_base64("police.woff2")})}}'
-        f"text{{font-family:P,system-ui,sans-serif;fill:{ENCRE}}}.t{{font-weight:750}}.s{{fill:{GRIS}}}"
+        f"text{{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"Noto Sans\",Helvetica,Arial,sans-serif;fill:{T.texte}}}.t{{font-weight:600}}.s{{fill:{T.gris}}}"
         f"{style}@media (prefers-reduced-motion:reduce){{*{{animation:none!important}}.mobile{{display:none}}}}"
         f"</style>{cadre}{corps}</svg>\n"
     )
-    SORTIE.mkdir(exist_ok=True)
-    (SORTIE / f"{nom}.svg").write_text(svg, encoding="utf-8", newline="\n")
+    dossier = SORTIE / next(n for n, t in THEMES.items() if t is T)
+    dossier.mkdir(parents=True, exist_ok=True)
+    (dossier / f"{nom}.svg").write_text(svg, encoding="utf-8", newline="\n")
 
 
 def icone(nom, x, y, taille, couleur):
@@ -99,7 +113,7 @@ def icone(nom, x, y, taille, couleur):
 def bonjour():
     corps = (
         f'<clipPath id="rond"><circle cx="150" cy="160" r="100"/></clipPath>'
-        f'<circle cx="150" cy="160" r="104" fill="{CARTE}" stroke="{ENCRE}" stroke-width="1.5"/>'
+        f'<circle cx="150" cy="160" r="104" fill="{T.fond}" stroke="{T.trait}" stroke-width="1.5"/>'
         f'<g clip-path="url(#rond)"><image x="50" y="60" width="200" height="200" '
         f'href="data:image/png;base64,{en_base64("portrait.png")}"/>'
         f'<g class="lunettes"><g transform="translate(119.6 139.5) rotate(1.5) scale(3.222)" '
@@ -114,68 +128,123 @@ def bonjour():
         ".lunettes{animation:pose 1.4s .5s cubic-bezier(.3,0,.3,1) both}"
         ".couronne{animation:flotte 1.8s ease-in-out infinite alternate}"
     )
-    ecrire("bonjour", 820, 280, "Bonjour, je suis Husseine.", corps, style)
-
-
-def chemin():
-    trace = "M334 142C270 62 140 62 76 142"
-    corps = (
-        '<text class="t" x="24" y="42" font-size="24">6 290 km au compteur</text>'
-        '<text class="s" x="24" y="66" font-size="15">10 ans d’expérience, d’Alger à Montréal</text>'
-        f'<path d="{trace}" fill="none" stroke="{CAFE}" stroke-width="2.500" stroke-linecap="round" stroke-dasharray="1 9"/>'
-        f'<circle cx="334" cy="142" r="7" fill="{SAUGE}" stroke="{ENCRE}" stroke-width="2"/>'
-        f'<circle cx="76" cy="142" r="7" fill="{MOUSSE}" stroke="{ENCRE}" stroke-width="2"/>'
-        '<text class="t" x="334" y="174" font-size="15" text-anchor="middle">Alger</text>'
-        '<text class="t" x="76" y="174" font-size="15" text-anchor="middle">Montréal</text>'
-        f'<g class="mobile voyage"><g transform="translate(-22 -30) scale(.22)">{couronne(13)}</g></g>'
-    )
-    style = (
-        "@keyframes voyage{0%,8%{offset-distance:0%}70%,100%{offset-distance:100%}}"
-        f'.voyage{{offset-path:path("{trace}");offset-rotate:0deg;animation:voyage 9s ease-in-out infinite}}'
-    )
-    ecrire("chemin", 400, 200, "6 290 km au compteur : 10 ans d’expérience, d’Alger à Montréal", corps, style)
+    ecrire("bonjour", 820, 280, "Bonjour, je suis Husseine.", corps, style, fond=False)
 
 
 def technos():
-    corps = ['<text class="t" x="24" y="42" font-size="24">Odoo, de la 8 à la 20</text>']
-    for i, (cle, nom) in enumerate(TECHNOS):
-        x, y = 62 + i % 4 * 92, 71 + i // 4 * 44
-        corps.append(icone(cle, x, y, 20, PRUNE if cle == "odoo" else ENCRE))
-        corps.append(f'<text class="s" x="{x}" y="{y + 23}" font-size="12.500" text-anchor="middle">{nom}</text>')
-    titre = "Technologies : " + ", ".join(nom for _, nom in TECHNOS)
-    ecrire("technos", 400, 200, titre, "".join(corps))
+    for cle, (titre, outils) in TECHNOS.items():
+        corps = [f'<text class="t" x="24" y="42" font-size="20">{titre}</text>']
+        for i, (logo, nom) in enumerate(outils):
+            x, y = 76 + i % 3 * 124, 82 + i // 3 * 64
+            corps.append(icone(logo, x, y, 24, T.prune if logo == "odoo" else T.texte))
+            corps.append(f'<text class="s" x="{x}" y="{y + 30}" font-size="14" text-anchor="middle">{nom}</text>')
+        ecrire(f"technos-{cle}", 400, 200, f"{titre} : " + ", ".join(nom for _, nom in outils), "".join(corps))
 
 
 def projets():
     for cle, dessin, nom, phrase in PROJETS:
         corps = (
-            f'<circle cx="48" cy="46" r="24" fill="{SAUGE}"/>{icone(dessin, 48, 46, 24, ENCRE)}'
+            f'<circle cx="48" cy="46" r="24" fill="{T.pastille}"/>{icone(dessin, 48, 46, 24, T.texte)}'
             f'<text class="t" x="88" y="42" font-size="20">{nom}</text>'
             f'<text class="s" x="88" y="64" font-size="14.500">{phrase}</text>'
         )
         ecrire(f"projet-{cle}", 400, 92, f"{nom} : {phrase}", corps)
 
 
-def lire_contributions():
-    requete = (
-        "query($c:String!){user(login:$c){contributionsCollection{contributionCalendar{totalContributions "
-        "weeks{contributionDays{date weekday contributionCount}}}}}}"
-    )
+def demander(requete):
     appel = urllib.request.Request(
         "https://api.github.com/graphql",
-        json.dumps({"query": requete, "variables": {"c": COMPTE}}).encode(),
+        json.dumps({"query": requete}).encode(),
         {"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}", "User-Agent": "widgets-profil"},
     )
-    with urllib.request.urlopen(appel, timeout=30) as reponse:
-        donnees = json.load(reponse)
-    return donnees["data"]["user"]["contributionsCollection"]["contributionCalendar"]
+    with urllib.request.urlopen(appel, timeout=60) as reponse:
+        return json.load(reponse)["data"]["user"]
 
 
-def activite():
+CALENDRIER = "contributionCalendar{totalContributions weeks{contributionDays{date weekday contributionCount}}}"
+
+
+def lire_annees():
+    """Contributions de chaque année, et de chaque jour depuis la création du compte."""
+    annees = demander(f'{{user(login:"{COMPTE}"){{contributionsCollection{{contributionYears}}}}}}')
+    annees = sorted(annees["contributionsCollection"]["contributionYears"])
+    champs = " ".join(
+        f'a{a}:contributionsCollection(from:"{a}-01-01T00:00:00Z",to:"{a}-12-31T23:59:59Z"){{{CALENDRIER}}}'
+        for a in annees
+    )
+    reponse = demander(f'{{user(login:"{COMPTE}"){{{champs}}}}}')
+    totaux, jours = {}, {}
+    for a in annees:
+        calendrier = reponse[f"a{a}"]["contributionCalendar"]
+        totaux[a] = calendrier["totalContributions"]
+        for semaine in calendrier["weeks"]:
+            for jour in semaine["contributionDays"]:
+                jours[jour["date"]] = jour["contributionCount"]
+    aujourdhui = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    return totaux, [n for d, n in sorted(jours.items()) if d <= aujourdhui]
+
+
+def serie(jours, totaux):
+    """Série en cours, plus longue série et total ; un jour en cours encore vide ne coupe pas la série."""
+    record = courante = 0
+    for n in jours[:-1]:
+        courante = courante + 1 if n else 0
+        record = max(record, courante)
+    courante += 1 if jours[-1] else 0
+    record = max(record, courante)
+    corps = ['<text class="t" x="24" y="42" font-size="20">Jour après jour</text>']
+    colonnes = [
+        (76, sum(totaux.values()), "contributions", f"depuis {min(totaux)}"),
+        (200, courante, "jours de suite" if courante > 1 else "jour de suite", "en ce moment"),
+        (324, record, "jours de suite" if record > 1 else "jour de suite", "mon record"),
+    ]
+    for x, nombre, mot, precision in colonnes:
+        milieu = x == 200
+        if milieu:
+            corps.append(
+                f'<circle cx="{x}" cy="106" r="32" fill="{T.pastille}" stroke="{T.anneau}" stroke-width="2.500"/>'
+                f'<g class="couronne"><g transform="translate(181 53) scale(.19)">{couronne(13)}</g></g>'
+            )
+        corps.append(
+            f'<text class="t" x="{x}" y="{116 if milieu else 118}" font-size="{28 if milieu else 34}" '
+            f'text-anchor="middle">{nombre}</text>'
+            f'<text class="s" x="{x}" y="158" font-size="14" text-anchor="middle">{mot}</text>'
+            f'<text class="s" x="{x}" y="176" font-size="14" text-anchor="middle">{precision}</text>'
+        )
+    style = (
+        "@keyframes flotte{to{transform:translateY(-3px)}}"
+        ".couronne{animation:flotte 1.8s ease-in-out infinite alternate}"
+    )
+    titre = f"{sum(totaux.values())} contributions, {courante} de suite en ce moment, record de {record} jours"
+    ecrire("serie", 400, 200, titre, "".join(corps), style)
+
+
+def annees(totaux):
+    """Une barre par année, les huit dernières."""
+    dernieres = sorted(totaux)[-8:]
+    haut = max(totaux[a] for a in dernieres) or 1
+    corps = ['<text class="t" x="24" y="42" font-size="20">Année par année</text>']
+    for i, a in enumerate(dernieres):
+        x, h = 46 + i * 44, max(3, totaux[a] / haut * 92)
+        couleur = T.niveaux[4] if a == dernieres[-1] else T.niveaux[2]
+        corps.append(
+            f'<rect class="barre" x="{x - 14}" y="{166 - h:.1f}" width="28" height="{h:.1f}" rx="3" fill="{couleur}" '
+            f'style="animation-delay:{i * .08:.2f}s"/>'
+            f'<text class="t" x="{x}" y="{160 - h:.1f}" font-size="13" text-anchor="middle">{totaux[a]}</text>'
+            f'<text class="s" x="{x}" y="184" font-size="13" text-anchor="middle">{a}</text>'
+        )
+    style = (
+        "@keyframes pousse{from{transform:scaleY(0)}}"
+        ".barre{transform-box:fill-box;transform-origin:bottom;animation:pousse .7s cubic-bezier(.2,.8,.2,1) both}"
+    )
+    titre = "Contributions par année : " + ", ".join(f"{a} : {totaux[a]}" for a in dernieres)
+    ecrire("annees", 400, 200, titre, "".join(corps), style)
+
+
+def activite(calendrier):
     """Une couronne parcourt l’année et ramasse les jours actifs."""
-    calendrier = lire_contributions()
     semaines = calendrier["weeks"]
-    pas, cote, x0, y0, duree = 14.4, 11.4, 34, 92, 48
+    pas, cote, x0, y0, duree = 14.6, 11.6, 24, 92, 48
     actifs = sorted(j["contributionCount"] for s in semaines for j in s["contributionDays"] if j["contributionCount"])
 
     def niveau(n):
@@ -196,19 +265,19 @@ def activite():
         for jour in semaine["contributionDays"]:
             r, n = jour["weekday"], niveau(jour["contributionCount"])
             place = f'x="{x:.1f}" y="{y0 + r * pas:.1f}" width="{cote}" height="{cote}" rx="3"'
-            cases.append(f'<rect {place} fill="{NIVEAUX[0]}"/>')
+            cases.append(f'<rect {place} fill="{T.niveaux[0]}"/>')
             if n:
                 parcouru = i * 7 * pas + (r if i % 2 == 0 else 6 - r) * pas
                 cases.append(
-                    f'<rect class="jour" {place} fill="{NIVEAUX[n]}" '
+                    f'<rect class="jour" {place} fill="{T.niveaux[n]}" '
                     f'style="animation-delay:{parcouru / longueur * duree:.2f}s"/>'
                 )
     total = calendrier["totalContributions"]
     phrase = f"{total} contributions en un an, {len(actifs)} jours actifs"
     corps = (
-        f'<text class="t" x="{x0}" y="44" font-size="24">{phrase}</text>{"".join(cases)}<g class="mobile">'
+        f'<text class="t" x="{x0}" y="44" font-size="20">{phrase}</text>{"".join(cases)}<g class="mobile">'
         + "".join(
-            f'<circle class="corps" r="{6.4 - k * .55:.2f}" fill="{PRUNE}" opacity="{1 - k * .13:.2f}" '
+            f'<circle class="corps" r="{6.4 - k * .55:.2f}" fill="{T.prune}" opacity="{1 - k * .13:.2f}" '
             f'style="animation-delay:{k * .1:.1f}s"/>' for k in range(6, 0, -1)
         )
         + f'<g class="corps"><g transform="translate(-15 -15) scale(.15)">{couronne(17)}</g></g></g>'
@@ -223,8 +292,17 @@ def activite():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["activite"]:
-        activite()
-    else:
-        for dessine in (bonjour, chemin, technos, projets):
-            dessine()
+    en_ligne = sys.argv[1:] == ["activite"]
+    if en_ligne:
+        reponse = demander(f'{{user(login:"{COMPTE}"){{contributionsCollection{{{CALENDRIER}}}}}}}')
+        calendrier = reponse["contributionsCollection"]["contributionCalendar"]
+        totaux, jours = lire_annees()
+    for T in THEMES.values():
+        if en_ligne:
+            activite(calendrier)
+            serie(jours, totaux)
+            annees(totaux)
+        else:
+            bonjour()
+            technos()
+            projets()
